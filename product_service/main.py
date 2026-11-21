@@ -1,6 +1,7 @@
 
 from fastapi import FastAPI, Depends, HTTPException, status
 from sqlalchemy import text
+from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from product_service.database import get_db
@@ -53,6 +54,22 @@ def check_category(db: Session, category_id: int):
         )
 
 
+def get_variant_or_404(db: Session, variant_id: int):
+    variant = db.execute(
+        text("""
+            SELECT id, product_id, size, stock, created_at, updated_at
+            FROM product_variants
+            WHERE id = :variant_id
+        """),
+        {"variant_id": variant_id},
+    ).mappings().first()
+
+    if variant is None:
+        raise HTTPException(status_code=404, detail="Khong tim thay size san pham")
+
+    return variant
+
+
 # 1. Lay danh sach san pham
 @app.get("/products", response_model=list[schemas.ProductResponse])
 def get_products(
@@ -79,6 +96,148 @@ def get_products(
 @app.get("/products/{product_id}", response_model=schemas.ProductResponse)
 def get_product(product_id: int, db: Session = Depends(get_db)):
     return get_product_or_404(db, product_id)
+
+
+@app.get("/products/{product_id}/variants")
+def get_product_variants(product_id: int, db: Session = Depends(get_db)):
+    get_product_or_404(db, product_id)
+    return db.execute(
+        text("""
+            SELECT id, product_id, size, stock, created_at, updated_at
+            FROM product_variants
+            WHERE product_id = :product_id
+            ORDER BY size, id
+        """),
+        {"product_id": product_id},
+    ).mappings().all()
+
+
+@app.get("/variants")
+def get_variants(db: Session = Depends(get_db)):
+    return db.execute(
+        text("""
+            SELECT
+                pv.id, pv.product_id, pv.size, pv.stock,
+                pv.created_at, pv.updated_at, p.name AS product_name,
+                p.price AS product_price
+            FROM product_variants pv
+            JOIN products p ON p.id = pv.product_id
+            ORDER BY p.name, pv.size, pv.id
+        """)
+    ).mappings().all()
+
+
+@app.post(
+    "/products/{product_id}/variants",
+    status_code=status.HTTP_201_CREATED,
+)
+def create_product_variant(
+    product_id: int,
+    variant_data: schemas.ProductVariantCreate,
+    db: Session = Depends(get_db),
+):
+    get_product_or_404(db, product_id)
+    size = variant_data.size.strip()
+    if not size:
+        raise HTTPException(status_code=422, detail="Size khong duoc de trong")
+    try:
+        result = db.execute(
+            text("""
+                INSERT INTO product_variants (product_id, size, stock)
+                VALUES (:product_id, :size, :stock)
+            """),
+            {
+                "product_id": product_id,
+                "size": size,
+                "stock": variant_data.stock,
+            },
+        )
+        db.commit()
+        return get_variant_or_404(db, result.lastrowid)
+    except IntegrityError as exc:
+        db.rollback()
+        raise HTTPException(
+            status_code=409,
+            detail="Size nay da ton tai cho san pham",
+        ) from exc
+    except SQLAlchemyError as exc:
+        db.rollback()
+        raise HTTPException(
+            status_code=500,
+            detail="Khong the them size san pham",
+        ) from exc
+
+
+@app.put("/variants/{variant_id}")
+def update_product_variant(
+    variant_id: int,
+    variant_data: schemas.ProductVariantUpdate,
+    db: Session = Depends(get_db),
+):
+    get_variant_or_404(db, variant_id)
+    updates = variant_data.model_dump(exclude_unset=True)
+    if "size" in updates:
+        updates["size"] = updates["size"].strip() if updates["size"] else ""
+        if not updates["size"]:
+            raise HTTPException(status_code=422, detail="Size khong duoc de trong")
+    if not updates:
+        return get_variant_or_404(db, variant_id)
+
+    try:
+        db.execute(
+            text("""
+                UPDATE product_variants
+                SET size = COALESCE(:size, size),
+                    stock = COALESCE(:stock, stock)
+                WHERE id = :variant_id
+            """),
+            {
+                "variant_id": variant_id,
+                "size": updates.get("size", None),
+                "stock": updates.get("stock", None),
+            },
+        )
+        db.commit()
+        return get_variant_or_404(db, variant_id)
+    except IntegrityError as exc:
+        db.rollback()
+        raise HTTPException(
+            status_code=409,
+            detail="Size nay da ton tai cho san pham",
+        ) from exc
+    except SQLAlchemyError as exc:
+        db.rollback()
+        raise HTTPException(
+            status_code=500,
+            detail="Khong the cap nhat size san pham",
+        ) from exc
+
+
+@app.delete("/variants/{variant_id}")
+def delete_product_variant(
+    variant_id: int,
+    db: Session = Depends(get_db),
+):
+    get_variant_or_404(db, variant_id)
+    try:
+        db.execute(
+            text("DELETE FROM product_variants WHERE id = :variant_id"),
+            {"variant_id": variant_id},
+        )
+        db.commit()
+        return {"message": "Xoa size san pham thanh cong", "id": variant_id}
+    except IntegrityError as exc:
+        db.rollback()
+        raise HTTPException(
+            status_code=409,
+            detail="Khong the xoa size da duoc su dung trong don hang",
+        ) from exc
+    except SQLAlchemyError as exc:
+        db.rollback()
+        raise HTTPException(
+            status_code=500,
+            detail="Khong the xoa size san pham",
+        ) from exc
 
 
 # 3. Them san pham

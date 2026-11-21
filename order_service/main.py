@@ -308,8 +308,7 @@ def get_orders(
                 shipping_address,
                 total_amount,
                 status,
-                created_at,
-                updated_at
+                created_at
             FROM orders
         """
         parameters = {"limit": limit, "skip": skip}
@@ -348,8 +347,7 @@ def get_order(order_id: int = Path(gt=0)):
                     shipping_address,
                     total_amount,
                     status,
-                    created_at,
-                    updated_at
+                    created_at
                 FROM orders
                 WHERE id = :order_id
             """),

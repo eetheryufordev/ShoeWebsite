@@ -37,3 +37,13 @@ class ProductResponse(BaseModel):
     category_id: int
     created_at: datetime | None = None
     updated_at: datetime | None = None
+
+
+class ProductVariantCreate(BaseModel):
+    size: str = Field(min_length=1, max_length=20)
+    stock: int = Field(default=0, ge=0)
+
+
+class ProductVariantUpdate(BaseModel):
+    size: str | None = Field(default=None, min_length=1, max_length=20)
+    stock: int | None = Field(default=None, ge=0)
