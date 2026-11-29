@@ -36,3 +36,6 @@ node_modules/
 Thumbs.db
 *.swp
 *.swo
+
+/temp_views
+*/temp

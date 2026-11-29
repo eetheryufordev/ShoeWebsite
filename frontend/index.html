@@ -1,285 +1,144 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="vi">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#f5f4ef">
-  <title>ShoeStore | Quản lý sản phẩm</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css">
-  <script src="app.js" defer></script>
-</head>
-<body>
-  <div class="app-shell">
-    <aside class="sidebar" aria-label="Điều hướng chính">
-      <a class="brand" href="#" aria-label="ShoeStore trang chủ">
-        <span class="brand-mark" aria-hidden="true">S</span>
-        <span class="brand-name">shoe<span>store</span></span>
-      </a>
-
-      <div class="sidebar-section-label">QUẢN LÝ</div>
-      <nav class="sidebar-nav">
-        <button class="nav-item active" type="button" data-view="products"><span class="nav-icon" aria-hidden="true">▦</span>Sản phẩm</button>
-        <button class="nav-item" type="button" data-view="orders"><span class="nav-icon" aria-hidden="true">▤</span>Đơn hàng</button>
-      </nav>
-
-      <div class="sidebar-bottom">
-        <div class="help-card">
-          <span class="help-icon" aria-hidden="true">✳</span>
-          <strong>Cần hỗ trợ?</strong>
-          <p>Quản lý sản phẩm dễ dàng ngay tại đây.</p>
-        </div>
-        <div class="profile">
-          <div class="avatar" aria-hidden="true">S</div>
-          <div class="profile-info">
-            <strong>Quản trị viên</strong>
-            <span>Quản lý cửa hàng</span>
-          </div>
-          <span class="profile-menu" aria-hidden="true">···</span>
-        </div>
-      </div>
-    </aside>
-
-    <main class="main-content" id="products">
-      <header class="topbar">
-        <div class="breadcrumbs"><span>Cửa hàng</span><span class="crumb-separator">/</span><strong>Sản phẩm</strong></div>
-        <div class="topbar-actions">
-          <div class="connection-status" id="connection-status" role="status">
-            <span class="status-dot" aria-hidden="true"></span>
-            <span>Đang kết nối</span>
-          </div>
-          <button class="icon-button" type="button" aria-label="Thông báo">♧<span class="notification-dot"></span></button>
-          <div class="topbar-avatar" aria-hidden="true">S</div>
-        </div>
-      </header>
-
-      <section class="page-heading" data-view-panel="products">
-        <div>
-          <p class="eyebrow">QUẢN LÝ CỬA HÀNG</p>
-          <h1>Sản phẩm <span class="heading-sparkle" aria-hidden="true">✳</span></h1>
-          <p class="page-description">Theo dõi và quản lý tất cả sản phẩm trong cửa hàng của bạn.</p>
-        </div>
-        <button class="primary-button" id="add-product-button" type="button">
-          <span aria-hidden="true">＋</span> Thêm sản phẩm
-        </button>
-      </section>
-
-      <section class="summary-grid" aria-label="Tổng quan sản phẩm" data-view-panel="products">
-        <article class="summary-card">
-          <div class="summary-icon icon-purple" aria-hidden="true">▦</div>
-          <div class="summary-copy"><span>Tổng sản phẩm</span><strong id="total-products">—</strong></div>
-          <span class="summary-decoration" aria-hidden="true">↗</span>
-        </article>
-        <article class="summary-card">
-          <div class="summary-icon icon-green" aria-hidden="true">✓</div>
-          <div class="summary-copy"><span>Đang kinh doanh</span><strong id="active-products">—</strong></div>
-          <span class="summary-decoration decoration-green" aria-hidden="true">●</span>
-        </article>
-        <article class="summary-card">
-          <div class="summary-icon icon-orange" aria-hidden="true">!</div>
-          <div class="summary-copy"><span>Sắp hết hàng</span><strong id="low-stock-products">—</strong></div>
-          <span class="summary-decoration decoration-orange" aria-hidden="true">↘</span>
-        </article>
-        <article class="summary-card">
-          <div class="summary-icon icon-blue" aria-hidden="true">₫</div>
-          <div class="summary-copy"><span>Giá trị tồn kho</span><strong id="inventory-value">—</strong></div>
-          <span class="summary-decoration decoration-blue" aria-hidden="true">✳</span>
-        </article>
-      </section>
-
-      <section class="product-panel" aria-labelledby="product-list-heading" data-view-panel="products">
-        <div class="panel-heading">
-          <div class="panel-title">
-            <h2 id="product-list-heading">Danh sách sản phẩm</h2>
-            <span class="count-badge" id="product-count">0</span>
-          </div>
-          <div class="panel-tools">
-            <label class="search-box">
-              <span class="search-icon" aria-hidden="true">⌕</span>
-              <input id="search-input" type="search" placeholder="Tìm sản phẩm..." autocomplete="off" aria-label="Tìm sản phẩm">
-              <kbd>⌘ K</kbd>
-            </label>
-            <label class="filter-select">
-              <span class="sr-only">Lọc theo danh mục</span>
-              <select id="category-filter">
-                <option value="all">Tất cả danh mục</option>
-              </select>
-              <span aria-hidden="true">⌄</span>
-            </label>
-            <button class="filter-button" id="refresh-button" type="button" aria-label="Tải lại danh sách" title="Tải lại">↻</button>
-          </div>
-        </div>
-
-        <div class="table-scroll">
-          <table>
-            <thead>
-              <tr>
-                <th class="check-cell"><input type="checkbox" aria-label="Chọn tất cả sản phẩm" disabled></th>
-                <th>SẢN PHẨM</th>
-                <th>MÃ SẢN PHẨM</th>
-                <th>GIÁ BÁN</th>
-                <th>TỒN KHO</th>
-                <th>TRẠNG THÁI</th>
-                <th class="action-cell">THAO TÁC</th>
-              </tr>
-            </thead>
-            <tbody id="product-table-body">
-              <tr><td colspan="7"><div class="loading-state"><span class="spinner"></span>Đang tải sản phẩm...</div></td></tr>
-            </tbody>
-          </table>
-        </div>
-
-        <div class="table-footer">
-          <span id="results-summary">Đang tải dữ liệu...</span>
-          <div class="pagination" aria-label="Phân trang">
-            <button type="button" disabled aria-label="Trang trước">‹</button>
-            <button type="button" class="current-page" aria-current="page">1</button>
-            <button type="button" disabled aria-label="Trang sau">›</button>
-          </div>
-        </div>
-      </section>
-
-      <section class="orders-view" data-view-panel="orders" hidden>
-        <section class="page-heading">
-          <div>
-            <p class="eyebrow">QUẢN LÝ BÁN HÀNG</p>
-            <h1>Đơn hàng <span class="heading-sparkle" aria-hidden="true">✳</span></h1>
-            <p class="page-description">Theo dõi đơn hàng, chi tiết giao dịch và cập nhật trạng thái.</p>
-          </div>
-          <button class="primary-button" id="add-order-button" type="button"><span aria-hidden="true">＋</span> Tạo đơn hàng</button>
-        </section>
-        <section class="product-panel" aria-labelledby="order-list-heading">
-          <div class="panel-heading">
-            <div class="panel-title"><h2 id="order-list-heading">Danh sách đơn hàng</h2><span class="count-badge" id="order-count">0</span></div>
-            <div class="panel-tools">
-              <label class="filter-select">
-                <span class="sr-only">Lọc trạng thái đơn hàng</span>
-                <select id="order-status-filter">
-                  <option value="all">Tất cả trạng thái</option>
-                  <option value="PENDING">Chờ xác nhận</option>
-                  <option value="CONFIRMED">Đã xác nhận</option>
-                  <option value="PROCESSING">Đang xử lý</option>
-                  <option value="SHIPPING">Đang giao</option>
-                  <option value="DELIVERED">Đã giao</option>
-                  <option value="CANCELLED">Đã hủy</option>
-                </select>
-                <span aria-hidden="true">⌄</span>
-              </label>
-              <button class="filter-button" id="refresh-orders-button" type="button" aria-label="Tải lại đơn hàng" title="Tải lại">↻</button>
-            </div>
-          </div>
-          <div class="table-scroll">
-            <table>
-              <thead><tr><th>MÃ ĐƠN</th><th>KHÁCH HÀNG</th><th>NGÀY ĐẶT</th><th>TỔNG TIỀN</th><th>TRẠNG THÁI</th><th class="action-cell">THAO TÁC</th></tr></thead>
-              <tbody id="order-table-body"><tr><td colspan="6"><div class="loading-state"><span class="spinner"></span>Đang tải đơn hàng...</div></td></tr></tbody>
-            </table>
-          </div>
-          <div class="table-footer"><span id="orders-summary">Đang tải dữ liệu...</span></div>
-        </section>
-      </section>
-
-      <footer class="page-footer" data-view-panel="products">
-        <span>© 2026 ShoeStore. Quản lý cửa hàng thật dễ dàng.</span>
-        <span>Được tạo với <span class="footer-heart" aria-label="tình yêu">♥</span> cho cửa hàng của bạn</span>
-      </footer>
-    </main>
-  </div>
-
-  <dialog class="product-dialog" id="product-dialog" aria-labelledby="dialog-title">
-    <form id="product-form">
-      <div class="dialog-heading">
-        <div>
-          <p class="eyebrow">KHO SẢN PHẨM</p>
-          <h2 id="dialog-title">Thêm sản phẩm</h2>
-        </div>
-        <button class="dialog-close" type="button" id="close-dialog-button" aria-label="Đóng">×</button>
-      </div>
-      <div class="form-grid">
-        <label class="form-field field-wide">Tên sản phẩm <span class="required-mark">*</span>
-          <input name="name" type="text" maxlength="200" required placeholder="Ví dụ: Air Motion Pro">
-        </label>
-        <label class="form-field">Giá bán (₫) <span class="required-mark">*</span>
-          <input name="price" type="number" min="0" step="0.01" required placeholder="1290000">
-        </label>
-        <label class="form-field">Số lượng tồn kho <span class="required-mark">*</span>
-          <input name="stock" type="number" min="0" step="1" required value="0">
-        </label>
-        <label class="form-field">Mã danh mục <span class="required-mark">*</span>
-          <input name="category_id" type="number" min="1" step="1" required placeholder="1">
-          <small>Nhập ID danh mục có trong hệ thống.</small>
-        </label>
-        <label class="form-field">Đường dẫn hình ảnh
-          <input name="image_url" type="url" maxlength="500" placeholder="https://example.com/shoe.jpg">
-        </label>
-        <label class="form-field field-wide">Mô tả
-          <textarea name="description" rows="3" placeholder="Mô tả ngắn về sản phẩm..."></textarea>
-        </label>
-      </div>
-      <p class="form-error" id="form-error" role="alert" hidden></p>
-      <div class="dialog-actions">
-        <button class="secondary-button" type="button" id="cancel-dialog-button">Hủy</button>
-        <button class="primary-button" type="submit" id="save-product-button">Lưu sản phẩm</button>
-      </div>
-    </form>
-  </dialog>
-
-  <dialog class="product-dialog" id="variant-dialog" aria-labelledby="variant-dialog-title">
-    <div class="dialog-heading">
-      <div><p class="eyebrow">QUẢN LÝ TỒN KHO</p><h2 id="variant-dialog-title">Size sản phẩm</h2><p class="dialog-subtitle" id="variant-product-name"></p></div>
-      <button class="dialog-close" type="button" data-close-dialog="variant-dialog" aria-label="Đóng">×</button>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="Khám phá và chọn mua giày thể thao chính hãng tại Shoe Store."
+    />
+    <meta name="theme-color" content="#f7f6f2" />
+    <title>Shoe Store - Bước đi theo cách của bạn</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Roboto+Condensed:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="./storefront.css" />
+  </head>
+  <body>
+    <div class="announcement">
+      <span>Giao hàng miễn phí cho đơn hàng từ 1.500.000₫</span>
+      <a href="#/products">Khám phá bộ sưu tập <span aria-hidden="true">→</span></a>
     </div>
-    <div class="variant-list" id="variant-list"></div>
-    <form class="variant-create-form" id="variant-form">
-      <label class="form-field">Size
-        <input name="size" type="text" maxlength="20" required placeholder="Ví dụ: 40 hoặc 40.5">
-      </label>
-      <label class="form-field">Số lượng
-        <input name="stock" type="number" min="0" step="1" value="0" required>
-      </label>
-      <button class="primary-button" type="submit">Thêm size</button>
-    </form>
-    <p class="form-error" id="variant-error" role="alert" hidden></p>
-  </dialog>
 
-  <dialog class="product-dialog order-dialog" id="order-dialog" aria-labelledby="order-dialog-title">
-    <form id="order-form">
-      <div class="dialog-heading">
-        <div><p class="eyebrow">BÁN HÀNG</p><h2 id="order-dialog-title">Tạo đơn hàng</h2></div>
-        <button class="dialog-close" type="button" data-close-dialog="order-dialog" aria-label="Đóng">×</button>
+    <header class="site-header">
+      <a class="brand" href="#/" aria-label="Shoe Store - Trang chủ">
+        <span class="brand-mark" aria-hidden="true">S</span>
+        <span>SHOE<span class="brand-light">STORE</span></span>
+      </a>
+      <nav class="main-nav" aria-label="Điều hướng chính">
+        <a class="nav-link active" href="#/">Trang chủ</a>
+        <a class="nav-link" href="#/products">Sản phẩm</a>
+        <a class="nav-link" href="#/about">Về chúng tôi</a>
+        <a class="nav-link" href="#/my-orders">Theo dõi đơn hàng</a>
+      </nav>
+      <div class="header-actions">
+        <label class="search-box" for="product-search">
+          <span aria-hidden="true">⌕</span>
+          <input id="product-search" type="search" placeholder="Tìm đôi giày..." autocomplete="off" />
+          <kbd>/</kbd>
+        </label>
+        <a class="cart-button" id="open-cart" href="#/cart" aria-label="Mở giỏ hàng">
+          <span class="bag-icon" aria-hidden="true">♧</span>
+          <span class="cart-count" id="cart-count">0</span>
+        </a>
+        <button class="account-button" id="open-account" type="button" aria-label="Đăng nhập tài khoản">
+          <span class="account-icon" aria-hidden="true">○</span>
+          <span id="account-button-label">Đăng nhập</span>
+        </button>
+        <a class="admin-link" href="./admin.html" aria-label="Trang quản trị">Quản trị ↗</a>
       </div>
-      <div class="form-grid">
-        <label class="form-field field-wide">Tên khách hàng <span class="required-mark">*</span><input name="customer_name" required maxlength="200"></label>
-        <label class="form-field">Số điện thoại <span class="required-mark">*</span><input name="phone" required minlength="9" maxlength="30"></label>
-        <label class="form-field">Email <span class="required-mark">*</span><input name="email" type="email" required maxlength="254"></label>
-        <label class="form-field field-wide">Địa chỉ giao hàng <span class="required-mark">*</span><textarea name="shipping_address" required minlength="5" maxlength="500" rows="2"></textarea></label>
-        <div class="form-field field-wide order-items-field">
-          <span>Sản phẩm / size <span class="required-mark">*</span></span>
-          <div id="order-items-container">
-            <div class="order-item-line">
-              <select name="variant_id" required aria-label="Sản phẩm và size"><option value="">Đang tải size...</option></select>
-              <input name="quantity" type="number" min="1" step="1" value="1" required aria-label="Số lượng">
-            </div>
+    </header>
+
+    <main id="storefront-main">
+      <section class="hero" aria-labelledby="hero-title">
+        <div class="hero-copy">
+          <p class="eyebrow"><span class="eyebrow-line"></span> BỘ SƯU TẬP MỚI 2025</p>
+          <h1 id="hero-title">Bước đi<br />theo <span>cách của bạn.</span></h1>
+          <p class="hero-description">
+            Không chỉ là một đôi giày. Đó là cảm giác tự tin trong từng bước chân,
+            dù bạn đang đi đâu.
+          </p>
+          <div class="hero-actions">
+            <a class="button button-dark" href="#/products">Mua sắm ngay <span aria-hidden="true">↗</span></a>
+            <a class="text-link" href="#/about">Câu chuyện của chúng tôi <span aria-hidden="true">→</span></a>
           </div>
-          <button class="add-order-item" id="add-order-item-button" type="button">＋ Thêm sản phẩm khác</button>
+          <div class="hero-proof">
+            <div class="avatar-stack" aria-hidden="true">
+              <img src="/storage/images/Jordan.png" alt="" />
+              <img src="/storage/images/Mike.webp" alt="" />
+              <img src="/storage/images/avatar.jpg" alt="" />
+            </div>
+            <div><strong>2.000+</strong><span>khách hàng hài lòng</span></div>
+            <span class="proof-divider"></span>
+            <div class="rating"><strong>★★★★★</strong><span>4.9/5 đánh giá</span></div>
+          </div>
         </div>
-      </div>
-      <p class="form-error" id="order-error" role="alert" hidden></p>
-      <div class="dialog-actions">
-        <button class="secondary-button" type="button" data-close-dialog="order-dialog">Hủy</button>
-        <button class="primary-button" type="submit" id="save-order-button">Tạo đơn hàng</button>
-      </div>
-    </form>
-  </dialog>
+        <div class="hero-visual">
+          <div class="hero-image-frame">
+            <img class="hero-image" src="/storage/images/Banner/home_banner.png" alt="Bộ sưu tập giày Shoe Store" />
+          </div>
+          <div class="hero-sticker"><span>NEW</span><strong>DROP<br />2025</strong></div>
+          <div class="hero-caption"><span class="caption-dot"></span> TỰ DO TRONG TỪNG BƯỚC CHÂN</div>
+          <div class="hero-index">01 <span>/ 04</span></div>
+        </div>
+        <div class="hero-bottom-note"><span>SCROLL TO EXPLORE</span><span class="scroll-line"></span></div>
+      </section>
 
-  <dialog class="product-dialog order-detail-dialog" id="order-detail-dialog" aria-labelledby="order-detail-title">
-    <div class="dialog-heading"><div><p class="eyebrow">CHI TIẾT GIAO DỊCH</p><h2 id="order-detail-title">Đơn hàng</h2></div><button class="dialog-close" type="button" data-close-dialog="order-detail-dialog" aria-label="Đóng">×</button></div>
-    <div id="order-detail-content"></div>
-    <p class="form-error" id="order-detail-error" role="alert" hidden></p>
-    <div class="dialog-actions" id="order-detail-actions"><button class="secondary-button" type="button" data-close-dialog="order-detail-dialog">Đóng</button></div>
-  </dialog>
+      <section class="benefits" aria-label="Cam kết của Shoe Store">
+        <div class="benefit"><span class="benefit-icon" aria-hidden="true">↗</span><div><strong>Chính hãng 100%</strong><span>An tâm chất lượng</span></div></div>
+        <div class="benefit"><span class="benefit-icon" aria-hidden="true">◇</span><div><strong>Đổi trả dễ dàng</strong><span>Trong vòng 30 ngày</span></div></div>
+        <div class="benefit"><span class="benefit-icon" aria-hidden="true">⌁</span><div><strong>Giao hàng toàn quốc</strong><span>Miễn phí từ 1.500.000₫</span></div></div>
+        <div class="benefit"><span class="benefit-icon" aria-hidden="true">♡</span><div><strong>Hỗ trợ tận tâm</strong><span>Luôn sẵn sàng giúp bạn</span></div></div>
+      </section>
 
-  <div class="toast" id="toast" role="status" aria-live="polite"></div>
-</body>
+      <section class="collection-section" id="products">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow"><span class="eyebrow-line"></span> CHỌN PHONG CÁCH CỦA BẠN</p>
+            <h2>Đôi giày <span>đáng để bước.</span></h2>
+          </div>
+          <p class="section-intro">Từ những bước chạy đầu tiên đến hành trình mỗi ngày —<br />luôn có một đôi dành riêng cho bạn.</p>
+        </div>
+        <div class="collection-toolbar">
+          <div class="category-filters" id="category-filters" aria-label="Lọc theo danh mục"></div>
+          <label class="mobile-search">
+            <span aria-hidden="true">⌕</span>
+            <input id="mobile-search" type="search" placeholder="Tìm sản phẩm..." autocomplete="off" />
+          </label>
+          <span class="result-count" id="result-count"></span>
+        </div>
+        <div class="product-grid" id="product-grid" aria-live="polite">
+          <div class="catalog-message">Đang tải bộ sưu tập...</div>
+        </div>
+        <div class="catalog-error" id="catalog-error" hidden></div>
+      </section>
+
+      <section class="story-section" id="about">
+        <div class="story-image-wrap">
+          <img src="/storage/images/men-shoes.png" alt="Giày thể thao Shoe Store" loading="lazy" />
+          <span class="story-image-tag">MADE FOR<br />YOUR EVERYDAY</span>
+        </div>
+        <div class="story-copy">
+          <p class="eyebrow"><span class="eyebrow-line"></span> CHUYỆN CỦA SHOE STORE</p>
+          <h2>Điều tuyệt vời<br />bắt đầu từ <span>một bước.</span></h2>
+          <p>Chúng tôi tin rằng đôi giày phù hợp có thể thay đổi cách bạn cảm nhận cả ngày. Shoe Store tuyển chọn những thiết kế kết hợp giữa sự thoải mái, chất lượng và cá tính riêng.</p>
+          <a class="text-link" href="#/products">Tìm đôi giày dành cho bạn <span aria-hidden="true">→</span></a>
+          <div class="story-stat"><strong>5<span>+</span></strong><span>Năm đồng hành<br />cùng bạn trên mọi hành trình</span></div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <a class="brand footer-brand" href="#/"><span class="brand-mark" aria-hidden="true">S</span><span>SHOE<span class="brand-light">STORE</span></span></a>
+      <span>© 2025 Shoe Store. Bước đi theo cách của bạn.</span>
+      <a href="./admin.html">Quản trị cửa hàng ↗</a>
+    </footer>
+
+    <div class="toast-region" id="toast-region" aria-live="polite"></div>
+    <div class="modal-root" id="modal-root"></div>
+    <script type="module" src="./storefront.js"></script>
+  </body>
 </html>
