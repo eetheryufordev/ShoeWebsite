@@ -563,6 +563,36 @@ def confirm_password_reset(
         ) from exc
 
 
+@app.post("/auth/password-reset/verify")
+def verify_password_reset(
+    request_data: schemas.PasswordResetVerify,
+    db: Session = Depends(get_db),
+):
+    email = str(request_data.email).strip().lower()
+    user = (
+        db.query(models.User)
+        .filter(
+            func.lower(models.User.email) == email,
+            models.User.role == "CUSTOMER",
+        )
+        .first()
+    )
+    if user is None:
+        raise HTTPException(
+            status_code=400,
+            detail="Ma OTP khong hop le hoac da het han",
+        )
+
+    _verify_account_otp(
+        db,
+        user.id,
+        PASSWORD_RESET_PURPOSE,
+        request_data.code,
+    )
+    db.rollback()
+    return {"message": "Ma OTP hop le"}
+
+
 @app.post("/auth/me/email-change/request")
 def request_email_change(
     request_data: schemas.EmailChangeRequest,

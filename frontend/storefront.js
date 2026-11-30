@@ -21,6 +21,7 @@ const state = {
   accessToken: sessionStorage.getItem(CUSTOMER_TOKEN_KEY) || '',
   authUser: null,
   passwordResetEmail: '',
+  passwordResetCode: '',
   emailChangeTarget: '',
   orderNotifications: null,
   paymentMethod: 'COD',
@@ -207,7 +208,7 @@ function openAccountModal(mode = 'login') {
       <div class="account-modal-header">
         <div>
           <p class="eyebrow"><span class="eyebrow-line"></span> SHOE STORE ACCOUNT</p>
-          <h2 id="account-title">${mode === 'register' ? 'Tạo tài khoản' : mode === 'forgot-password' ? 'Lấy lại mật khẩu' : mode === 'reset-password' ? 'Nhập mã xác nhận' : 'Chào mừng trở lại'}</h2>
+          <h2 id="account-title">${mode === 'register' ? 'Tạo tài khoản' : mode === 'forgot-password' ? 'Lấy lại mật khẩu' : mode === 'reset-password' ? 'Xác nhận mã OTP' : mode === 'set-password' ? 'Đổi mật khẩu' : 'Chào mừng trở lại'}</h2>
         </div>
         <button class="icon-button" type="button" data-close-modal aria-label="Đóng">×</button>
       </div>
@@ -237,14 +238,20 @@ function openAccountModal(mode = 'login') {
           <div class="form-field"><label for="password-reset-email">Email</label><input id="password-reset-email" name="email" type="email" required maxlength="254" autocomplete="email" value="${escapeHtml(state.passwordResetEmail)}" /></div>
           <button class="account-submit" type="submit">Gửi mã OTP</button>
         </form>
-      ` : `
+      ` : mode === 'reset-password' ? `
         <form id="password-reset-confirm-form" class="account-form">
-          <p class="otp-hint">Mã OTP có hiệu lực trong 10 phút. Hãy kiểm tra hộp thư đến hoặc thư rác.</p>
+          <p class="otp-hint">Nhập mã OTP 6 số đã gửi tới email của bạn. Mã có hiệu lực trong 10 phút.</p>
           <div class="form-field"><label for="password-reset-email-confirm">Email</label><input id="password-reset-email-confirm" name="email" type="email" required readonly value="${escapeHtml(state.passwordResetEmail)}" /></div>
-          <div class="form-field"><label for="password-reset-code">Mã OTP</label><input id="password-reset-code" name="code" required inputmode="numeric" pattern="[0-9]{6}" minlength="6" maxlength="6" autocomplete="one-time-code" /></div>
-          <div class="form-field"><label for="password-reset-new-password">Mật khẩu mới</label><input id="password-reset-new-password" name="new_password" type="password" required minlength="8" maxlength="128" autocomplete="new-password" /></div>
-          <button class="account-submit" type="submit">Đặt lại mật khẩu</button>
+          <div class="form-field"><label for="password-reset-code">Mã OTP</label><input id="password-reset-code" name="code" required inputmode="numeric" pattern="[0-9]{6}" minlength="6" maxlength="6" autocomplete="one-time-code" value="${escapeHtml(state.passwordResetCode)}" /></div>
+          <button class="account-submit" type="submit">Xác nhận OTP</button>
           <button class="text-link forgot-password-link" type="button" data-account-mode="forgot-password">Gửi lại mã OTP</button>
+        </form>
+      ` : `
+        <form id="password-reset-new-password-form" class="account-form">
+          <p class="otp-hint">Mã OTP đã được xác nhận. Nhập mật khẩu mới (từ 8 đến 128 ký tự).</p>
+          <div class="form-field"><label for="password-reset-new-password">Mật khẩu mới</label><input id="password-reset-new-password" name="new_password" type="password" required minlength="8" maxlength="128" autocomplete="new-password" /></div>
+          <button class="account-submit" type="submit">Đổi mật khẩu</button>
+          <button class="text-link account-back-button" type="button" data-account-mode="reset-password">Quay lại nhập mã OTP</button>
         </form>
       `}
     </div>
@@ -381,10 +388,33 @@ async function requestPasswordReset(form) {
       method: 'POST',
       body: JSON.stringify({ email: state.passwordResetEmail }),
     });
+    state.passwordResetCode = '';
     openAccountModal('reset-password');
     showToast('Nếu email có tài khoản khách hàng, mã OTP sẽ được gửi tới hộp thư.');
   } catch (error) {
     showToast(error.message || 'Chưa thể gửi OTP. Vui lòng thử lại sau.', 'error');
+  } finally {
+    submitButton.disabled = false;
+  }
+}
+
+async function verifyPasswordReset(form) {
+  const submitButton = form.querySelector('button[type="submit"]');
+  submitButton.disabled = true;
+  try {
+    const formData = new FormData(form);
+    state.passwordResetCode = String(formData.get('code')).trim();
+    await apiRequest('/auth/password-reset/verify', {
+      method: 'POST',
+      body: JSON.stringify({
+        email: state.passwordResetEmail,
+        code: state.passwordResetCode,
+      }),
+    });
+    openAccountModal('set-password');
+    showToast('OTP hợp lệ. Bây giờ bạn có thể nhập mật khẩu mới.');
+  } catch (error) {
+    showToast(error.message || 'Mã OTP không hợp lệ hoặc đã hết hạn.', 'error');
   } finally {
     submitButton.disabled = false;
   }
@@ -398,12 +428,13 @@ async function confirmPasswordReset(form) {
     await apiRequest('/auth/password-reset/confirm', {
       method: 'POST',
       body: JSON.stringify({
-        email: String(formData.get('email')).trim(),
-        code: String(formData.get('code')).trim(),
+        email: state.passwordResetEmail,
+        code: state.passwordResetCode,
         new_password: String(formData.get('new_password')),
       }),
     });
     state.passwordResetEmail = '';
+    state.passwordResetCode = '';
     openAccountModal('login');
     showToast('Đặt lại mật khẩu thành công. Hãy đăng nhập bằng mật khẩu mới.');
   } catch (error) {
@@ -1314,6 +1345,10 @@ document.addEventListener('submit', (event) => {
     requestPasswordReset(event.target);
   }
   if (event.target.id === 'password-reset-confirm-form') {
+    event.preventDefault();
+    verifyPasswordReset(event.target);
+  }
+  if (event.target.id === 'password-reset-new-password-form') {
     event.preventDefault();
     confirmPasswordReset(event.target);
   }

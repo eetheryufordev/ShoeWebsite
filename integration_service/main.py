@@ -19,6 +19,7 @@ from user_service.schemas import (
     LoginRequest,
     PasswordResetConfirm,
     PasswordResetRequest,
+    PasswordResetVerify,
     UserCreate,
     UserProfileUpdate,
     UserRegister,
@@ -181,6 +182,15 @@ def request_password_reset(request_data: PasswordResetRequest):
     return forward_user_request(
         "POST",
         "/auth/password-reset/request",
+        json=request_data.model_dump(mode="json"),
+    )
+
+
+@app.post("/auth/password-reset/verify")
+def verify_password_reset(request_data: PasswordResetVerify):
+    return forward_user_request(
+        "POST",
+        "/auth/password-reset/verify",
         json=request_data.model_dump(mode="json"),
     )
 

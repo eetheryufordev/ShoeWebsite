@@ -56,6 +56,11 @@ class PasswordResetRequest(BaseModel):
     email: EmailStr
 
 
+class PasswordResetVerify(BaseModel):
+    email: EmailStr
+    code: str = Field(pattern=r"^\d{6}$")
+
+
 class PasswordResetConfirm(BaseModel):
     email: EmailStr
     code: str = Field(pattern=r"^\d{6}$")

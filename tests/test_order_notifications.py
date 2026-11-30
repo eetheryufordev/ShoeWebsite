@@ -2,6 +2,7 @@ import os
 import unittest
 from decimal import Decimal
 from types import SimpleNamespace
+from typing import cast
 from unittest.mock import patch
 
 from integration_service import main as integration_main
@@ -9,6 +10,7 @@ from order_service import notifications
 from order_service import main as order_main
 from product_service import main as product_main
 from product_service import schemas as product_schemas
+from sqlalchemy.orm import Session
 from user_service import main as user_main
 from user_service import notifications as user_notifications
 from user_service import security
@@ -266,6 +268,12 @@ class FakeUserDatabase:
 
     def first(self):
         return self.user
+
+
+class FakePasswordResetDatabase(FakeOTPDatabase, FakeUserDatabase):
+    def __init__(self, user, otp_row=None):
+        FakeOTPDatabase.__init__(self, otp_row=otp_row)
+        self.user = user
 
 
 class FakeProfileDatabase(FakeUserDatabase):
@@ -703,9 +711,34 @@ class OrderNotificationTests(unittest.TestCase):
         self.assertEqual(result, [])
         forward.assert_called_once_with("GET", "/orders/mine")
 
+    def test_gateway_forwards_password_reset_otp_verification(self):
+        request_data = integration_main.PasswordResetVerify(
+            email="customer@example.com",
+            code="123456",
+        )
+        response = {"message": "Ma OTP hop le"}
+
+        with patch.object(
+            integration_main,
+            "forward_user_request",
+            return_value=response,
+        ) as forward:
+            result = integration_main.verify_password_reset(request_data)
+
+        self.assertEqual(result, response)
+        forward.assert_called_once_with(
+            "POST",
+            "/auth/password-reset/verify",
+            json={
+                "email": "customer@example.com",
+                "code": "123456",
+            },
+        )
+
     def test_password_reset_endpoints_are_public(self):
         for path in (
             "/auth/password-reset/request",
+            "/auth/password-reset/verify",
             "/auth/password-reset/confirm",
         ):
             request = SimpleNamespace(
@@ -713,6 +746,35 @@ class OrderNotificationTests(unittest.TestCase):
                 url=SimpleNamespace(path=path),
             )
             self.assertIsNone(security.require_role(request, None))
+
+    def test_password_reset_otp_verification_does_not_change_password(self):
+        purpose = user_main.PASSWORD_RESET_PURPOSE
+        user = SimpleNamespace(id=7, password_hash="existing-hash")
+        database = FakePasswordResetDatabase(
+            user,
+            otp_row={
+                "id": 5,
+                "target_email": "customer@example.com",
+                "code_hash": user_main._otp_digest(
+                    7,
+                    purpose,
+                    "customer@example.com",
+                    "123456",
+                ),
+            },
+        )
+
+        result = user_main.verify_password_reset(
+            user_main.schemas.PasswordResetVerify(
+                email="customer@example.com",
+                code="123456",
+            ),
+            cast(Session, database),
+        )
+
+        self.assertEqual(result, {"message": "Ma OTP hop le"})
+        self.assertEqual(user.password_hash, "existing-hash")
+        self.assertEqual(database.rollbacks, 1)
 
     def test_customer_can_update_own_profile(self):
         customer = SimpleNamespace(

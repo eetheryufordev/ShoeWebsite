@@ -132,6 +132,7 @@ def require_role(
         "/auth/login",
         "/auth/register",
         "/auth/password-reset/request",
+        "/auth/password-reset/verify",
         "/auth/password-reset/confirm",
     }:
         return None
