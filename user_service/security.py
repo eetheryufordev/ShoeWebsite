@@ -99,6 +99,20 @@ def require_role(
     credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
 ) -> dict | None:
     path = request.url.path.rstrip("/")
+    if path == "/internal/inventory/adjust":
+        expected_token = os.getenv("SERVICE_AUTH_TOKEN", "")
+        service_token = request.headers.get("X-Service-Token")
+        if (
+            expected_token
+            and service_token
+            and hmac.compare_digest(service_token, expected_token)
+        ):
+            return None
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Internal service authentication is not configured or invalid",
+        )
+
     path_parts = path.strip("/").split("/")
     is_public_product_variants = (
         len(path_parts) == 3

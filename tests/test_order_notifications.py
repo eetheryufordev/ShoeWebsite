@@ -874,6 +874,25 @@ class OrderNotificationTests(unittest.TestCase):
 
         self.assertEqual(raised.exception.status_code, 401)
 
+    def test_internal_inventory_route_bypasses_user_role_check(self):
+        request = SimpleNamespace(
+            method="POST",
+            url=SimpleNamespace(path="/internal/inventory/adjust"),
+            headers={"X-Service-Token": "internal-secret"},
+        )
+
+        with patch.dict(os.environ, {"SERVICE_AUTH_TOKEN": "internal-secret"}):
+            result = security.require_role(request, None)
+
+        self.assertIsNone(result)
+
+        request.headers["X-Service-Token"] = "wrong-token"
+        with patch.dict(os.environ, {"SERVICE_AUTH_TOKEN": "internal-secret"}):
+            with self.assertRaises(HTTPException) as raised:
+                security.require_role(request, None)
+
+        self.assertEqual(raised.exception.status_code, 401)
+
 
 if __name__ == "__main__":
     unittest.main()
