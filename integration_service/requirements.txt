@@ -1,6 +1,11 @@
 fastapi
 uvicorn
+sqlalchemy
+pymysql
+cryptography
+python-dotenv
+pydantic[email]
+PyJWT
 httpx
-pydantic
 python-multipart
 Pillow

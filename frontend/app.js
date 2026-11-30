@@ -4,7 +4,7 @@
  */
 
 // API Configuration
-const isLocalDirect = window.location.protocol === 'file:' || (window.location.port !== '5173' && window.location.port !== '8000');
+const isLocalDirect = window.location.protocol === 'file:' || (window.location.port !== '5173' && window.location.port !== '5174' && window.location.port !== '8000' && window.location.port !== '');
 const API_BASE = isLocalDirect ? 'http://127.0.0.1:8000' : '/api';
 const STORAGE_BASE = isLocalDirect ? 'http://127.0.0.1:8000' : '';
 const FALLBACK_IMAGE = 'https://placehold.co/400x400/f1f5f9/64748b?text=Shoe+Store';

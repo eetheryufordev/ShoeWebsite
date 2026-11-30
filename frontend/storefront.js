@@ -1,5 +1,5 @@
 const isLocalDirect = window.location.protocol === 'file:' ||
-  (window.location.port !== '5173' && window.location.port !== '5174' && window.location.port !== '8000');
+  (window.location.port !== '5173' && window.location.port !== '5174' && window.location.port !== '8000' && window.location.port !== '');
 const API_BASE = isLocalDirect ? 'http://127.0.0.1:8000' : '/api';
 const FALLBACK_IMAGE = '/storage/images/product-nike.png';
 const CART_STORAGE_KEY = 'shoe-store-cart';

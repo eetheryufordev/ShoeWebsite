@@ -1,4 +1,5 @@
 
+import os
 from pathlib import Path as FilePath
 
 from fastapi import Depends, FastAPI, HTTPException, Path, Query, Request
@@ -54,10 +55,10 @@ app.mount(
     name="storage",
 )
 
-PRODUCT_SERVICE_URL = "http://127.0.0.1:8001"
-ORDER_SERVICE_URL = "http://127.0.0.1:8002"
-CATEGORY_SERVICE_URL = "http://127.0.0.1:8003"
-USER_SERVICE_URL = "http://127.0.0.1:8004"
+PRODUCT_SERVICE_URL = os.getenv("PRODUCT_SERVICE_URL", "http://127.0.0.1:8001")
+ORDER_SERVICE_URL = os.getenv("ORDER_SERVICE_URL", "http://127.0.0.1:8002")
+CATEGORY_SERVICE_URL = os.getenv("CATEGORY_SERVICE_URL", "http://127.0.0.1:8003")
+USER_SERVICE_URL = os.getenv("USER_SERVICE_URL", "http://127.0.0.1:8004")
 
 
 @app.middleware("http")
