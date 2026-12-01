@@ -76,6 +76,7 @@ def forward_request(
     path: str,
     base_url: str = PRODUCT_SERVICE_URL,
     service_name: str = "Product Service",
+    timeout: float = 30.0,
     **kwargs
 ):
     try:
@@ -86,7 +87,7 @@ def forward_request(
         response = httpx.request(
             method,
             f"{base_url}{path}",
-            timeout=10.0,
+            timeout=timeout,
             headers=headers,
             **kwargs
         )

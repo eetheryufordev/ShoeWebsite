@@ -38,6 +38,19 @@ const formatCurrency = (amount) => new Intl.NumberFormat('vi-VN', {
   maximumFractionDigits: 0,
 }).format(Number(amount || 0));
 
+const PASSWORD_HINT_TEXT = 'Từ 8–128 ký tự, gồm chữ hoa, chữ thường, số và ký tự đặc biệt, không chứa khoảng trắng.';
+
+function validatePasswordStrength(password) {
+  const value = String(password || '');
+  if (value.length < 8 || value.length > 128) return 'Mật khẩu phải từ 8 đến 128 ký tự.';
+  if (/\s/.test(value)) return 'Mật khẩu không được chứa khoảng trắng.';
+  if (!/[A-Z]/.test(value)) return 'Mật khẩu phải có ít nhất 1 chữ cái in hoa.';
+  if (!/[a-z]/.test(value)) return 'Mật khẩu phải có ít nhất 1 chữ cái in thường.';
+  if (!/\d/.test(value)) return 'Mật khẩu phải có ít nhất 1 chữ số.';
+  if (!/[^A-Za-z0-9\s]/.test(value)) return 'Mật khẩu phải có ít nhất 1 ký tự đặc biệt.';
+  return '';
+}
+
 function loadCart() {
   try {
     const stored = JSON.parse(localStorage.getItem(CART_STORAGE_KEY) || '[]');
@@ -69,7 +82,16 @@ async function apiRequest(path, options = {}) {
     let message = `Máy chủ trả về lỗi (${response.status})`;
     try {
       const body = await response.json();
-      if (body.detail) message = typeof body.detail === 'string' ? body.detail : JSON.stringify(body.detail);
+      if (typeof body.detail === 'string') {
+        message = body.detail;
+      } else if (Array.isArray(body.detail)) {
+        message = body.detail
+          .map((item) => String(item?.msg || '').replace(/^Value error,\s*/i, ''))
+          .filter(Boolean)
+          .join('; ') || message;
+      } else if (body.detail) {
+        message = JSON.stringify(body.detail);
+      }
     } catch (error) {
       console.warn('Không thể đọc nội dung lỗi từ máy chủ:', error);
     }
@@ -228,7 +250,7 @@ function openAccountModal(mode = 'login') {
           <div class="form-field"><label for="register-name">Họ và tên *</label><input id="register-name" name="full_name" required minlength="1" maxlength="200" autocomplete="name" /></div>
           <div class="form-field"><label for="register-username">Tên đăng nhập *</label><input id="register-username" name="username" required minlength="3" maxlength="50" pattern="[a-zA-Z0-9_.-]+" autocomplete="username" /></div>
           <div class="form-field"><label for="register-email">Email *</label><input id="register-email" name="email" type="email" required maxlength="254" autocomplete="email" /></div>
-          <div class="form-field"><label for="register-password">Mật khẩu *</label><input id="register-password" name="password" type="password" required minlength="8" maxlength="128" autocomplete="new-password" /></div>
+          <div class="form-field"><label for="register-password">Mật khẩu *</label><input id="register-password" name="password" type="password" required minlength="8" maxlength="128" autocomplete="new-password" /><small class="field-hint">${PASSWORD_HINT_TEXT}</small></div>
           <div class="form-field"><label for="register-phone">Số điện thoại</label><input id="register-phone" name="phone" type="tel" maxlength="30" autocomplete="tel" /></div>
           <button class="account-submit" type="submit">Tạo tài khoản</button>
         </form>
@@ -248,7 +270,7 @@ function openAccountModal(mode = 'login') {
         </form>
       ` : `
         <form id="password-reset-new-password-form" class="account-form">
-          <p class="otp-hint">Mã OTP đã được xác nhận. Nhập mật khẩu mới (từ 8 đến 128 ký tự).</p>
+          <p class="otp-hint">Mã OTP đã được xác nhận. ${PASSWORD_HINT_TEXT}</p>
           <div class="form-field"><label for="password-reset-new-password">Mật khẩu mới</label><input id="password-reset-new-password" name="new_password" type="password" required minlength="8" maxlength="128" autocomplete="new-password" /></div>
           <button class="account-submit" type="submit">Đổi mật khẩu</button>
           <button class="text-link account-back-button" type="button" data-account-mode="reset-password">Quay lại nhập mã OTP</button>
@@ -291,17 +313,24 @@ async function loginCustomer(form) {
 }
 
 async function registerCustomer(form) {
+  const formData = new FormData(form);
+  const password = String(formData.get('password') || '');
+  const passwordError = validatePasswordStrength(password);
+  if (passwordError) {
+    showToast(passwordError, 'error');
+    form.querySelector('[name="password"]')?.focus();
+    return;
+  }
   const submitButton = form.querySelector('button[type="submit"]');
   submitButton.disabled = true;
   try {
-    const formData = new FormData(form);
     await apiRequest('/auth/register', {
       method: 'POST',
       body: JSON.stringify({
         full_name: String(formData.get('full_name')).trim(),
         username: String(formData.get('username')).trim(),
         email: String(formData.get('email')).trim(),
-        password: String(formData.get('password')),
+        password,
         phone: String(formData.get('phone')).trim() || null,
       }),
     });
@@ -421,16 +450,23 @@ async function verifyPasswordReset(form) {
 }
 
 async function confirmPasswordReset(form) {
+  const formData = new FormData(form);
+  const newPassword = String(formData.get('new_password') || '');
+  const passwordError = validatePasswordStrength(newPassword);
+  if (passwordError) {
+    showToast(passwordError, 'error');
+    form.querySelector('[name="new_password"]')?.focus();
+    return;
+  }
   const submitButton = form.querySelector('button[type="submit"]');
   submitButton.disabled = true;
   try {
-    const formData = new FormData(form);
     await apiRequest('/auth/password-reset/confirm', {
       method: 'POST',
       body: JSON.stringify({
         email: state.passwordResetEmail,
         code: state.passwordResetCode,
-        new_password: String(formData.get('new_password')),
+        new_password: newPassword,
       }),
     });
     state.passwordResetEmail = '';
@@ -1148,6 +1184,10 @@ function updateCart(variantId, action) {
 async function submitOrder(event) {
   event.preventDefault();
   if (state.isSubmitting) return;
+  if (!state.cart.length) {
+    renderRoute({ scroll: false });
+    return;
+  }
   if (!state.accessToken || !state.authUser || state.authUser.role !== 'CUSTOMER') {
     showToast('Vui lòng đăng nhập tài khoản khách hàng để đặt hàng.', 'error');
     openAccountModal('login');
@@ -1181,7 +1221,12 @@ async function submitOrder(event) {
       paymentMethod: result.payment_method || state.paymentMethod,
       paymentStatus: result.payment_status || (state.paymentMethod === 'MOMO' ? 'PENDING' : 'UNPAID'),
     };
-    sessionStorage.setItem(LAST_ORDER_KEY, JSON.stringify(state.orderNotifications));
+    state.momoPaid = false;
+    try {
+      sessionStorage.setItem(LAST_ORDER_KEY, JSON.stringify(state.orderNotifications));
+    } catch (storageError) {
+      console.warn('Không thể lưu thông tin đơn hàng vừa đặt:', storageError);
+    }
     window.location.hash = `#/order-success/${result.order_id}`;
     loadCatalog();
   } catch (error) {
@@ -1369,6 +1414,14 @@ document.addEventListener('keydown', (event) => {
   }
 });
 
+window.addEventListener('storage', (event) => {
+  if (event.key !== CART_STORAGE_KEY && event.key !== null) return;
+  state.cart = loadCart();
+  renderCartCount();
+  if (['cart', 'checkout'].includes(state.route.name)) {
+    renderRoute({ scroll: false });
+  }
+});
 window.addEventListener('hashchange', () => renderRoute());
 renderCartCount();
 renderRoute({ scroll: false });

@@ -3,6 +3,7 @@ import logging
 import os
 import smtplib
 import ssl
+from concurrent.futures import ThreadPoolExecutor
 from decimal import Decimal
 from email.message import EmailMessage
 
@@ -151,18 +152,36 @@ def send_order_notifications(order: dict) -> dict[str, str]:
             order["order_id"],
         )
 
-    for recipient_type, recipient in recipients.items():
-        if not recipient:
-            continue
+    active_recipients = [
+        (recipient_type, recipient)
+        for recipient_type, recipient in recipients.items()
+        if recipient
+    ]
+    if not active_recipients:
+        return results
+
+    def deliver(recipient_type: str, recipient: str) -> tuple[str, str]:
         try:
             _send_order_email(order, recipient, recipient_type)
-            results[recipient_type] = "sent"
+            return recipient_type, "sent"
         except (OSError, smtplib.SMTPException, ValueError):
-            results[recipient_type] = "failed"
             logger.exception(
                 "Could not send %s order email (order_id=%s)",
                 recipient_type,
                 order["order_id"],
             )
+            return recipient_type, "failed"
+
+    if len(active_recipients) == 1:
+        recipient_type, status = deliver(*active_recipients[0])
+        results[recipient_type] = status
+        return results
+
+    with ThreadPoolExecutor(max_workers=len(active_recipients)) as executor:
+        for recipient_type, status in executor.map(
+            lambda item: deliver(*item),
+            active_recipients,
+        ):
+            results[recipient_type] = status
 
     return results

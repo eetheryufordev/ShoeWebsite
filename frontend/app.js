@@ -82,6 +82,19 @@ const resolveImageUrl = (path) => {
   return `${STORAGE_BASE}${clean}`;
 };
 
+const PASSWORD_HINT_TEXT = 'Từ 8–128 ký tự, gồm chữ hoa, chữ thường, số và ký tự đặc biệt, không chứa khoảng trắng.';
+
+function validatePasswordStrength(password) {
+  const value = String(password || '');
+  if (value.length < 8 || value.length > 128) return 'Mật khẩu phải từ 8 đến 128 ký tự.';
+  if (/\s/.test(value)) return 'Mật khẩu không được chứa khoảng trắng.';
+  if (!/[A-Z]/.test(value)) return 'Mật khẩu phải có ít nhất 1 chữ cái in hoa.';
+  if (!/[a-z]/.test(value)) return 'Mật khẩu phải có ít nhất 1 chữ cái in thường.';
+  if (!/\d/.test(value)) return 'Mật khẩu phải có ít nhất 1 chữ số.';
+  if (!/[^A-Za-z0-9\s]/.test(value)) return 'Mật khẩu phải có ít nhất 1 ký tự đặc biệt.';
+  return '';
+}
+
 // Toast Notifications
 function showToast(message, type = 'success') {
   const id = Date.now() + Math.random();
@@ -131,7 +144,16 @@ async function apiRequest(endpoint, options = {}) {
       let errText = `Lỗi máy chủ (${res.status})`;
       try {
         const json = await res.json();
-        if (json.detail) errText = typeof json.detail === 'string' ? json.detail : JSON.stringify(json.detail);
+        if (typeof json.detail === 'string') {
+          errText = json.detail;
+        } else if (Array.isArray(json.detail)) {
+          errText = json.detail
+            .map((item) => String(item?.msg || '').replace(/^Value error,\s*/i, ''))
+            .filter(Boolean)
+            .join('; ') || errText;
+        } else if (json.detail) {
+          errText = JSON.stringify(json.detail);
+        }
       } catch {
         errText = await res.text() || errText;
       }
@@ -1714,6 +1736,7 @@ function renderUserModal() {
               autocomplete="new-password"
               class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-zinc-200 focus:outline-none focus:ring-2 focus:ring-zinc-900"
             >
+            <p class="mt-1 text-xs text-zinc-500">${PASSWORD_HINT_TEXT}</p>
           </div>
           <div>
             <label class="block text-xs font-bold text-zinc-700 uppercase mb-1">Email *</label>
@@ -1776,6 +1799,15 @@ function renderUserModal() {
 window.handleUserSubmit = async function(event) {
   event.preventDefault();
   const form = event.target;
+  const password = form.password.value;
+  if (password) {
+    const passwordError = validatePasswordStrength(password);
+    if (passwordError) {
+      showToast(passwordError, 'error');
+      form.password.focus();
+      return;
+    }
+  }
   const submitButton = document.getElementById('user-submit-btn');
   submitButton.disabled = true;
 
@@ -1789,7 +1821,6 @@ window.handleUserSubmit = async function(event) {
     phone: form.phone.value.trim() || null,
     address: form.address.value.trim() || null,
   };
-  const password = form.password.value;
   if (password) payload.password = password;
 
   try {

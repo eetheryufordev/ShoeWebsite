@@ -239,6 +239,7 @@ button { color: inherit; }
 .form-field input, .form-field textarea { width: 100%; min-height: 41px; padding: 10px; border: 1px solid #e1dfd8; border-radius: 2px; outline: none; background: #fffefa; font-size: 10px; }
 .form-field textarea { min-height: 75px; resize: vertical; }
 .form-field input:focus, .form-field textarea:focus { border-color: #9ba24f; }
+.field-hint { color: #85867e; font-size: 9px; line-height: 1.5; }
 .checkout-privacy { margin: 5px 0 0; color: #898a82; font-size: 9px; }
 .checkout-items { margin: -5px 0 17px; }
 .checkout-item { display: grid; grid-template-columns: 45px minmax(0, 1fr) auto; align-items: center; gap: 9px; padding: 10px 0; border-bottom: 1px solid var(--line); }
@@ -389,6 +390,7 @@ button { color: inherit; }
 .form-field input, .form-field textarea { width: 100%; min-height: 39px; padding: 10px; border: 1px solid #e1dfd8; border-radius: 2px; outline: none; background: #fffefa; font-size: 10px; }
 .form-field textarea { min-height: 62px; resize: vertical; }
 .form-field input:focus, .form-field textarea:focus { border-color: #9ba24f; }
+.field-hint { color: #85867e; font-size: 9px; line-height: 1.5; }
 .drawer-footer { position: sticky; bottom: 0; padding: 17px 26px 22px; background: var(--paper); border-top: 1px solid var(--line); }
 .subtotal-row { display: flex; justify-content: space-between; margin-bottom: 13px; font-size: 11px; }
 .subtotal-row strong { font-size: 13px; }

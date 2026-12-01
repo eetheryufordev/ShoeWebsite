@@ -15,6 +15,8 @@ from user_service import main as user_main
 from user_service import notifications as user_notifications
 from user_service import security
 from fastapi import HTTPException
+from pydantic import ValidationError
+from user_service import schemas as user_schemas
 
 
 class SMTPStub:
@@ -954,6 +956,103 @@ class OrderNotificationTests(unittest.TestCase):
                 security.require_role(request, None)
 
         self.assertEqual(raised.exception.status_code, 401)
+
+    def test_send_order_notifications_handles_partial_failure_concurrently(self):
+        def fake_send(order, recipient, recipient_type):
+            if recipient_type == "store":
+                raise OSError("Store mailbox unreachable")
+
+        with patch.dict(os.environ, {
+            "SMTP_HOST": "smtp.example.com",
+            "SMTP_FROM_EMAIL": "store@example.com",
+            "ORDER_NOTIFICATION_EMAIL": "orders@example.com",
+        }, clear=True), patch.object(
+            notifications,
+            "_send_order_email",
+            side_effect=fake_send,
+        ), self.assertLogs(notifications.logger, level="ERROR"):
+            result = notifications.send_order_notifications(self.order)
+
+        self.assertEqual(result, {"customer": "sent", "store": "failed"})
+
+    def test_gateway_forward_request_uses_extended_timeout(self):
+        response = SimpleNamespace(
+            status_code=201,
+            raise_for_status=lambda: None,
+            json=lambda: {"order_id": 42},
+        )
+        with patch.object(
+            integration_main.httpx,
+            "request",
+            return_value=response,
+        ) as mock_request:
+            result = integration_main.forward_order_request("POST", "/orders", json={})
+
+        self.assertEqual(result, {"order_id": 42})
+        self.assertGreaterEqual(mock_request.call_args.kwargs["timeout"], 30.0)
+
+    def test_password_restrictions_reject_weak_passwords_and_accept_strong_ones(self):
+        weak_passwords = [
+            "Short1!",       # < 8 chars
+            "lowercase1!",   # no uppercase
+            "UPPERCASE1!",   # no lowercase
+            "NoDigits!!",    # no digit
+            "NoSpecial123",  # no special char
+            "With Space1!",  # whitespace
+        ]
+        for bad_password in weak_passwords:
+            with self.subTest(password=bad_password):
+                with self.assertRaises(ValidationError):
+                    user_schemas.UserRegister(
+                        full_name="Test User",
+                        username="testuser",
+                        password=bad_password,
+                        email="test@example.com",
+                    )
+                with self.assertRaises(ValidationError):
+                    user_schemas.UserCreate(
+                        full_name="Test User",
+                        username="testuser",
+                        password=bad_password,
+                        email="test@example.com",
+                    )
+                with self.assertRaises(ValidationError):
+                    user_schemas.UserUpdate(password=bad_password)
+                with self.assertRaises(ValidationError):
+                    user_schemas.PasswordResetConfirm(
+                        email="test@example.com",
+                        code="123456",
+                        new_password=bad_password,
+                    )
+
+        strong_password = "StrongPass1!"
+        registered = user_schemas.UserRegister(
+            full_name="Test User",
+            username="testuser",
+            password=strong_password,
+            email="test@example.com",
+        )
+        created = user_schemas.UserCreate(
+            full_name="Test User",
+            username="testuser",
+            password=strong_password,
+            email="test@example.com",
+        )
+        updated_empty = user_schemas.UserUpdate(full_name="Updated Name")
+        updated_password = user_schemas.UserUpdate(password=strong_password)
+        reset = user_schemas.PasswordResetConfirm(
+            email="test@example.com",
+            code="123456",
+            new_password=strong_password,
+        )
+        legacy_login = user_schemas.LoginRequest(username="admin", password="12345678")
+
+        self.assertEqual(registered.password, strong_password)
+        self.assertEqual(created.password, strong_password)
+        self.assertIsNone(updated_empty.password)
+        self.assertEqual(updated_password.password, strong_password)
+        self.assertEqual(reset.new_password, strong_password)
+        self.assertEqual(legacy_login.password, "12345678")
 
 
 if __name__ == "__main__":
